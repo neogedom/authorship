@@ -1,5 +1,5 @@
 function checkAuth(req) {
-  const secret = process.env.APP_SECRET;
+  const secret = (process.env.APP_SECRET || "").trim();
   if (!secret) return true;
   const provided = req.headers["x-app-secret"] || req.query?.secret || "";
   return provided === secret;
@@ -44,9 +44,9 @@ export default async function handler(req, res) {
     return res.status(401).json({ error: "Unauthorized" });
   }
 
-  const token = process.env.GITHUB_TOKEN;
-  const repo = process.env.GITHUB_REPO || "neogedom/Livro";
-  const branch = process.env.GITHUB_BRANCH || "main";
+  const token = (process.env.GITHUB_TOKEN || "").trim();
+  const repo = (process.env.GITHUB_REPO || "neogedom/Livro").trim();
+  const branch = (process.env.GITHUB_BRANCH || "main").trim();
 
   if (!token) {
     return res.status(500).json({ error: "GITHUB_TOKEN não configurado na Vercel." });
