@@ -5,87 +5,117 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Decisões de Revisão — Evangelho às Estrelas</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-page: #f6f2eb;
+      --bg-card: #fffdf9;
+      --bg-muted: #efe9de;
+      --bg-quote: #f9f4ea;
+      --bg-prop: #f1f6f1;
+      --ink-main: #211c17;
+      --ink-muted: #645a4f;
+      --border-soft: #dfd6c7;
+      --accent: #7a2e22;
+    }
+    body {
+      background: var(--bg-page);
+      color: var(--ink-main);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
+    }
+    .font-literary {
+      font-family: Georgia, Cambria, "Times New Roman", Times, serif;
+    }
+    .card-surface {
+      background: var(--bg-card);
+      border: 1px solid var(--border-soft);
+    }
+    .badge-a { background: #e8f3ea; color: #1f5c2e; border: 1px solid #b9dec0; }
+    .badge-b { background: #fdf1dc; color: #7c4a0d; border: 1px solid #edd09b; }
+    .badge-c { background: #e9eff8; color: #244b7a; border: 1px solid #bfd1eb; }
+    .badge-d { background: #ece8e1; color: #574e45; border: 1px solid #d5cdc0; }
+    .badge-blocked { background: #fbe9e7; color: #8c2618; border: 1px solid #efb8af; }
+    .badge-master { background: #f3e8fa; color: #5b267d; border: 1px solid #d7b7ec; }
+    .choice-btn[data-active="true"][data-choice="aplicar"] { background: #1f6b36; color: #fff; border-color: #1f6b36; }
+    .choice-btn[data-active="true"][data-choice="rejeitar"] { background: #9a2f22; color: #fff; border-color: #9a2f22; }
+    .choice-btn[data-active="true"][data-choice="adiar"] { background: #6b5f52; color: #fff; border-color: #6b5f52; }
+    .choice-btn[data-active="true"][data-choice="duvida"] { background: #9c6514; color: #fff; border-color: #9c6514; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 antialiased min-h-screen">
-  <div class="max-w-5xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-4">
+<body class="min-h-screen pb-16 antialiased">
 
-    <!-- Modal de PIN (exibido apenas se APP_SECRET estiver configurado na Vercel) -->
-    <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4">
-      <div class="bg-slate-900 border border-slate-700 rounded-xl p-5 max-w-sm w-full space-y-3 shadow-2xl">
-        <h2 class="text-base font-semibold">Acesso à Página de Decisões</h2>
-        <p class="text-xs text-slate-400">Digite o código configurado em <code class="text-slate-200">APP_SECRET</code> na Vercel. Ele fica salvo neste navegador.</p>
-        <input id="auth-input" type="password" placeholder="Código de acesso..." class="w-full px-3 py-2 rounded-lg border border-slate-700 bg-slate-950 text-sm text-slate-100" />
-        <p id="auth-error" class="hidden text-xs text-rose-400">Código inválido. Tente novamente.</p>
-        <button id="auth-submit" type="button" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer">
-          Entrar
-        </button>
-      </div>
+  <!-- Modal de PIN (exibido apenas se APP_SECRET estiver configurado na Vercel) -->
+  <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+    <div class="bg-[#fffdf9] border border-[#dfd6c7] rounded-xl p-5 max-w-sm w-full space-y-3 shadow-2xl">
+      <h2 class="text-base font-bold text-[#211c17]">Acesso à Página de Decisões</h2>
+      <p class="text-xs text-[#645a4f]">Digite o código configurado em <code class="text-[#7a2e22]">APP_SECRET</code> na Vercel. Ele fica salvo neste navegador.</p>
+      <input id="auth-input" type="password" placeholder="Código de acesso..." class="w-full px-3 py-2 rounded-lg border border-[#dfd6c7] bg-white text-sm text-[#211c17] focus:outline-none focus:ring-2 focus:ring-[#7a2e22]/30" />
+      <p id="auth-error" class="hidden text-xs text-[#8c2618]">Código inválido. Tente novamente.</p>
+      <button id="auth-submit" type="button" class="w-full py-2 rounded-lg bg-[#211c17] hover:bg-[#3a3129] text-white text-xs font-semibold cursor-pointer">
+        Entrar
+      </button>
     </div>
-
-    <!-- Cabeçalho -->
-    <header class="bg-slate-900 border border-slate-800 rounded-xl p-4 sm:p-5 space-y-3">
-      <div class="flex flex-wrap items-start justify-between gap-3">
-        <div class="space-y-1 min-w-0">
-          <div class="flex flex-wrap items-center gap-2 text-xs font-mono text-slate-400">
-            <span id="badge-rodada" class="px-2 py-0.5 rounded border border-slate-700 bg-slate-800 text-slate-200">Carregando...</span>
-            <span id="badge-meta"></span>
-          </div>
-          <h1 id="page-title" class="text-lg sm:text-xl font-semibold text-slate-100">Página de Decisões</h1>
-          <p id="page-sub" class="text-xs text-slate-400"></p>
-        </div>
-
-        <div class="flex flex-wrap items-center gap-2">
-          <select id="round-select" class="px-2.5 py-1.5 rounded-lg text-xs border border-slate-700 bg-slate-950 text-slate-200 cursor-pointer"></select>
-          <span id="sync-status" class="px-2.5 py-1 rounded-lg text-xs font-mono border border-slate-700 bg-slate-950 text-slate-400">
-            GitHub: conectando...
-          </span>
-          <button id="btn-preselect-a" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 cursor-pointer">
-            Marcar A
-          </button>
-          <button id="btn-preselect-d" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800 text-slate-200 hover:bg-slate-700 cursor-pointer">
-            Marcar D (Adiar)
-          </button>
-          <button id="btn-copy" type="button" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer">
-            Copiar escolhas
-          </button>
-        </div>
-      </div>
-
-      <div id="bloqueio-banner" class="hidden border border-amber-700/50 bg-amber-950/30 rounded-lg p-3 text-xs text-amber-200"></div>
-    </header>
-
-    <!-- Barra sticky de contadores e filtros -->
-    <section class="sticky top-2 z-20 bg-slate-900/95 backdrop-blur border border-slate-800 rounded-xl p-3 space-y-2.5 shadow-lg">
-      <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div id="counters" class="flex flex-wrap items-center gap-2 font-mono tabular-nums"></div>
-        <div class="flex items-center gap-2">
-          <input id="search-input" type="search" placeholder="Filtrar por linha, nota ou palavra..." class="px-2.5 py-1 rounded-lg border border-slate-700 bg-slate-950 text-slate-100 placeholder-slate-500 text-xs w-48 sm:w-64" />
-          <button id="btn-sync-now" type="button" class="px-2.5 py-1 rounded-lg text-xs border border-slate-700 text-slate-300 hover:bg-slate-800 cursor-pointer">
-            Salvar agora
-          </button>
-        </div>
-      </div>
-      <div id="filter-tabs" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 text-xs"></div>
-    </section>
-
-    <!-- Painel de exportação -->
-    <section id="export-panel" class="hidden bg-slate-900 border border-indigo-500 rounded-xl p-4 space-y-2">
-      <div class="flex items-center justify-between gap-2">
-        <span id="export-status" class="text-xs font-semibold">Escolhas prontas</span>
-        <button id="btn-close-export" type="button" class="text-xs px-2 py-1 rounded border border-slate-700 text-slate-400 cursor-pointer">Fechar</button>
-      </div>
-      <textarea id="export-text" rows="8" readonly class="w-full font-mono text-xs p-2.5 rounded-lg border border-slate-700 bg-slate-950 text-slate-100"></textarea>
-    </section>
-
-    <!-- Cartões -->
-    <main id="cards-container" class="space-y-6 pb-16">
-      <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 text-center text-xs text-slate-400">
-        Carregando cartões da rodada...
-      </div>
-    </main>
   </div>
 
+  <header class="border-b border-[#dfd6c7] bg-[#fffdf9]/95 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col gap-2">
+      <div class="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <div class="text-xs uppercase tracking-wider text-[#7a2e22] font-semibold">Evangelho às Estrelas · Revisão de Proposta</div>
+          <h1 id="page-title" class="text-lg font-bold text-[#211c17]">Carregando rodada...</h1>
+          <p id="page-sub" class="text-xs text-[#645a4f]"></p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <select id="round-select" class="px-2.5 py-1 rounded-full border border-[#dfd6c7] bg-white text-[#211c17] font-medium cursor-pointer"></select>
+          <span id="progress-pill" class="px-2.5 py-1 rounded-full bg-[#efe9de] font-medium text-[#211c17]">0 / 0 decididos</span>
+          <span id="sync-status" class="px-2.5 py-1 rounded-full border border-[#dfd6c7] bg-white text-[#645a4f] font-mono">GitHub: conectando...</span>
+          <a id="chapter-link" href="https://github.com/neogedom/Livro" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 rounded-full border border-[#dfd6c7] bg-white hover:bg-[#efe9de] transition">Abrir capítulo ↗</a>
+        </div>
+      </div>
+
+      <div id="counters" class="flex flex-wrap items-center gap-1.5 text-[11px] font-mono tabular-nums"></div>
+
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+        <div id="filter-tabs" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+        <input id="search-input" type="search" placeholder="Filtrar linha, palavra, nota..." class="px-3 py-1.5 text-xs rounded-lg border border-[#dfd6c7] bg-white w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-[#7a2e22]/30" />
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 pt-0.5 text-xs">
+        <button id="btn-preselect-a" type="button" class="px-2.5 py-1 rounded-md border border-[#b9dec0] bg-[#e8f3ea] text-[#1f5c2e] font-medium hover:brightness-95 transition cursor-pointer">Marcar Grupo A → Aplicar</button>
+        <button id="btn-preselect-d" type="button" class="px-2.5 py-1 rounded-md border border-[#d5cdc0] bg-[#ece8e1] text-[#574e45] font-medium hover:brightness-95 transition cursor-pointer">Marcar Grupo D → Adiar</button>
+        <button id="btn-sync-now" type="button" class="px-2.5 py-1 rounded-md bg-[#211c17] text-white font-medium hover:bg-[#3a3129] transition cursor-pointer">Salvar agora</button>
+        <button id="btn-copy" type="button" class="px-2.5 py-1 rounded-md border border-[#dfd6c7] bg-white hover:bg-[#efe9de] transition cursor-pointer">Copiar escolhas</button>
+        <button id="btn-download" type="button" class="px-2.5 py-1 rounded-md border border-[#dfd6c7] bg-white hover:bg-[#efe9de] transition cursor-pointer">Baixar JSON</button>
+        <span id="toast" class="text-xs font-medium text-[#1f5c2e] hidden ml-auto"></span>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 pt-5 space-y-5">
+    <section id="bloqueio-banner" class="hidden rounded-xl border border-[#efb8af] bg-[#fbe9e7]/70 px-4 py-3 text-sm text-[#5f1d13]"></section>
+
+    <section id="export-panel" class="hidden card-surface rounded-xl p-4 space-y-2">
+      <div class="flex items-center justify-between gap-2">
+        <span id="export-status" class="text-xs font-semibold text-[#211c17]">Escolhas prontas</span>
+        <button id="btn-close-export" type="button" class="text-xs px-2.5 py-1 rounded border border-[#dfd6c7] text-[#645a4f] hover:bg-[#efe9de] cursor-pointer">Fechar</button>
+      </div>
+      <textarea id="export-text" rows="8" readonly class="w-full font-mono text-xs p-2.5 rounded-lg border border-[#dfd6c7] bg-white text-[#211c17]"></textarea>
+    </section>
+
+    <section id="cards-container" class="space-y-4">
+      <div class="card-surface rounded-xl p-8 text-center text-sm text-[#645a4f]">Carregando cartões da rodada...</div>
+    </section>
+  </main>
+
   <script>
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        for (const reg of regs) {
+          reg.unregister().catch(() => {});
+        }
+      }).catch(() => {});
+    }
+
     const SECRET_KEY = "livro-decisoes-app-secret";
     let currentCap = new URLSearchParams(window.location.search).get("cap") || null;
     let cardsData = null;
@@ -104,20 +134,27 @@
       return h;
     }
 
+    function flash(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      setTimeout(() => el.classList.add("hidden"), 2400);
+    }
+
     function setSyncBadge(text, tone) {
       const el = document.getElementById("sync-status");
       el.textContent = "GitHub: " + text;
-      el.className = "px-2.5 py-1 rounded-lg text-xs font-mono border " + (
-        tone === "ok" ? "border-emerald-700 bg-emerald-950/40 text-emerald-300" :
-        tone === "busy" ? "border-indigo-700 bg-indigo-950/40 text-indigo-300" :
-        tone === "warn" ? "border-amber-700 bg-amber-950/40 text-amber-300" :
-        tone === "err" ? "border-rose-700 bg-rose-950/40 text-rose-300" :
-        "border-slate-700 bg-slate-950 text-slate-400"
+      el.className = "px-2.5 py-1 rounded-full border font-mono " + (
+        tone === "ok" ? "border-[#b9dec0] bg-[#e8f3ea] text-[#1f5c2e]" :
+        tone === "busy" ? "border-[#bfd1eb] bg-[#e9eff8] text-[#244b7a]" :
+        tone === "warn" ? "border-[#edd09b] bg-[#fdf1dc] text-[#7c4a0d]" :
+        tone === "err" ? "border-[#efb8af] bg-[#fbe9e7] text-[#8c2618]" :
+        "border-[#dfd6c7] bg-white text-[#645a4f]"
       );
     }
 
     function escapeHtml(str) {
-      return String(str)
+      return String(str || "")
         .replace(/&/g, "&amp;")
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
@@ -167,6 +204,7 @@
           })
         });
         setSyncBadge("salvo ✓", "ok");
+        flash("Salvo no GitHub.");
       } catch (err) {
         if (err.message !== "Unauthorized") {
           setSyncBadge("erro ao salvar", "err");
@@ -193,10 +231,10 @@
       const c = { total: items.length, decided: 0, aplicar: 0, rejeitar: 0, adiar: 0, duvida: 0, pending: 0, A: 0, B: 0, C: 0, D: 0 };
       for (const item of items) {
         c[item.group]++;
-        const ch = state.choices[item.id];
+        const ch = (state.choices[item.id] || "").toLowerCase();
         if (ch) {
           c.decided++;
-          c[ch]++;
+          if (c[ch] !== undefined) c[ch]++;
         } else {
           c.pending++;
         }
@@ -206,13 +244,13 @@
 
     function renderCounters() {
       const c = getCounts();
+      document.getElementById("progress-pill").textContent = `${c.decided} / ${c.total} decididos`;
       document.getElementById("counters").innerHTML = `
-        <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-200">Marcados: ${c.decided}/${c.total}</span>
-        <span class="px-2 py-0.5 rounded border border-emerald-700 text-emerald-300">Aplicar: ${c.aplicar}</span>
-        <span class="px-2 py-0.5 rounded border border-rose-700 text-rose-300">Rejeitar: ${c.rejeitar}</span>
-        <span class="px-2 py-0.5 rounded border border-amber-700 text-amber-300">Adiar: ${c.adiar}</span>
-        <span class="px-2 py-0.5 rounded border border-indigo-600 text-indigo-300">Dúvida: ${c.duvida}</span>
-        <span class="text-slate-400">Sem escolha: ${c.pending}</span>
+        <span class="px-2 py-0.5 rounded-full badge-a">Aplicar: ${c.aplicar}</span>
+        <span class="px-2 py-0.5 rounded-full badge-blocked">Rejeitar: ${c.rejeitar}</span>
+        <span class="px-2 py-0.5 rounded-full badge-d">Adiar: ${c.adiar}</span>
+        <span class="px-2 py-0.5 rounded-full badge-b">Dúvida: ${c.duvida}</span>
+        <span class="px-2 py-0.5 rounded-full bg-white border border-[#dfd6c7] text-[#645a4f]">Em aberto: ${c.pending}</span>
       `;
     }
 
@@ -221,20 +259,20 @@
       const blockedCount = (cardsData?.items || []).filter(i => i.line.includes("BLOQUEADO") || i.line.includes("MESTRE")).length;
       const tabs = [
         { key: "ALL", label: `Todos (${c.total})` },
-        { key: "A", label: `Grupo A · Objetivas (${c.A})` },
-        { key: "B", label: `Grupo B · Autor (${c.B})` },
-        { key: "C", label: `Grupo C · Opcionais (${c.C})` },
-        { key: "D", label: `Grupo D · Adiar (${c.D})` },
+        { key: "A", label: `Grupo A (${c.A})` },
+        { key: "B", label: `Grupo B (${c.B})` },
+        { key: "C", label: `Grupo C (${c.C})` },
+        { key: "D", label: `Grupo D (${c.D})` },
         ...(blockedCount ? [{ key: "BLOCKED", label: `Bloqueio (${blockedCount})` }] : []),
-        { key: "PENDING", label: `Sem escolha (${c.pending})` }
+        { key: "PENDING", label: `Em aberto (${c.pending})` }
       ];
       const container = document.getElementById("filter-tabs");
       container.innerHTML = tabs.map(t => {
         const active = state.filter === t.key;
         const cls = active
-          ? "bg-indigo-600 text-white border-indigo-500 font-semibold"
-          : "bg-slate-950 text-slate-400 border-slate-700 hover:text-slate-200";
-        return `<button type="button" data-filter="${t.key}" class="px-2.5 py-1 rounded-lg border ${cls} cursor-pointer">${escapeHtml(t.label)}</button>`;
+          ? "bg-[#211c17] text-white border-[#211c17] font-semibold"
+          : "bg-white text-[#211c17] border-[#dfd6c7] hover:bg-[#efe9de]";
+        return `<button type="button" data-filter="${t.key}" class="px-2.5 py-1 rounded-full border ${cls} transition cursor-pointer">${escapeHtml(t.label)}</button>`;
       }).join("");
 
       container.querySelectorAll("button[data-filter]").forEach(btn => {
@@ -268,23 +306,18 @@
       const filtered = cardsData.items.filter(matchesFilter);
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-xl p-6 text-center text-xs text-slate-400">Nenhum cartão corresponde ao filtro atual.</div>`;
+        container.innerHTML = `<div class="card-surface rounded-xl p-8 text-center text-sm text-[#645a4f]">Nenhum card corresponde ao filtro atual.</div>`;
         return;
       }
 
       const GH_BASE = `https://github.com/neogedom/Livro/blob/main/Livro%201/capitulo${currentCap}.md`;
-      const badgeStyles = {
-        A: "border-emerald-700/60 bg-emerald-950/40 text-emerald-300",
-        B: "border-indigo-600/60 bg-indigo-950/40 text-indigo-300",
-        C: "border-slate-600 bg-slate-800 text-slate-200",
-        D: "border-amber-700/60 bg-amber-950/40 text-amber-300"
-      };
-      const btnActive = {
-        aplicar: "border-emerald-500 bg-emerald-500/20 text-emerald-200 font-semibold",
-        rejeitar: "border-rose-500 bg-rose-500/20 text-rose-200 font-semibold",
-        adiar: "border-amber-500 bg-amber-500/20 text-amber-200 font-semibold",
-        duvida: "border-indigo-500 bg-indigo-500/20 text-indigo-200 font-semibold"
-      };
+      const badgeStyles = { A: "badge-a", B: "badge-b", C: "badge-c", D: "badge-d" };
+      const opts = [
+        ["aplicar", "Aplicar"],
+        ["rejeitar", "Rejeitar"],
+        ["adiar", "Adiar"],
+        ["duvida", "Dúvida"]
+      ];
 
       let html = "";
       for (const g of ["A", "B", "C", "D"]) {
@@ -293,83 +326,70 @@
         const meta = cardsData.groups[g];
 
         html += `
-          <section class="space-y-3">
-            <div class="border-b border-slate-800 pb-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="px-2 py-0.5 rounded border text-xs font-semibold ${badgeStyles[g]}">Grupo ${g}</span>
-                <h2 class="text-base font-semibold text-slate-100">${escapeHtml(meta.title)}</h2>
+          <div class="pt-2 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-base font-bold text-[#211c17]">${escapeHtml(meta.title)}</h2>
+                <p class="text-xs text-[#645a4f]">${escapeHtml(meta.desc)}</p>
               </div>
-              <p class="text-xs text-slate-400 mt-1">${escapeHtml(meta.desc)}</p>
+              <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${badgeStyles[g]} shrink-0">${groupItems.length} itens</span>
             </div>
-            <div class="space-y-3">
         `;
 
         for (const item of groupItems) {
-          const ch = state.choices[item.id] || "";
+          const ch = (state.choices[item.id] || "").toLowerCase();
           const note = state.notes[item.id] || "";
-          const isBlocked = item.line.includes("BLOQUEADO") || item.line.includes("MESTRE");
+          const isBlocked = item.line.includes("BLOQUEADO");
+          const isMaster = item.line.includes("MESTRE");
           const ghUrl = item.line.includes("60:21")
             ? "https://github.com/neogedom/Livro/blob/main/Livro%201/capitulo60.md#L21"
             : GH_BASE + item.anchor;
 
-          const btnCls = (val) => "px-3 py-1.5 rounded-lg border text-xs cursor-pointer transition " + (
-            ch === val ? btnActive[val] : "border-slate-700 bg-slate-950 text-slate-200 hover:bg-slate-800"
-          );
-
           html += `
-            <article class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-3">
+            <article class="card-surface rounded-xl p-4 shadow-sm space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div class="flex flex-wrap items-center gap-1.5 text-xs">
-                  <span class="font-mono font-semibold px-2 py-0.5 rounded bg-slate-800 text-slate-100">${escapeHtml(item.id)}</span>
-                  <span class="px-2 py-0.5 rounded border ${badgeStyles[item.group]}">Grupo ${item.group}</span>
-                  <span class="font-mono px-2 py-0.5 rounded border border-slate-700 text-slate-200">${escapeHtml(item.line)}</span>
-                  <span class="px-2 py-0.5 rounded bg-slate-800/70 text-slate-300">${escapeHtml(item.tipo)}</span>
-                  ${isBlocked ? `<span class="px-2 py-0.5 rounded border border-rose-700/60 bg-rose-950/40 text-rose-300 font-semibold">TRECHO BLOQUEADO</span>` : ""}
+                  <span class="font-mono font-bold text-[#211c17]">${escapeHtml(item.id)}</span>
+                  <a href="${ghUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-0.5 rounded bg-[#efe9de] hover:underline font-mono text-[#7a2e22]">${escapeHtml(item.line)} ↗</a>
+                  <span class="px-2 py-0.5 rounded-full font-medium ${badgeStyles[item.group]}">Grupo ${item.group}</span>
+                  ${isMaster ? `<span class="px-2 py-0.5 rounded-full font-semibold badge-master">MESTRE</span>` : ""}
+                  ${isBlocked ? `<span class="px-2 py-0.5 rounded-full font-semibold badge-blocked">TRECHO BLOQUEADO</span>` : ""}
+                  <span class="text-[#645a4f] font-medium">${escapeHtml(item.tipo)}</span>
                 </div>
-                <a href="${ghUrl}" target="_blank" rel="noopener noreferrer" class="text-xs text-indigo-400 hover:underline font-mono">
-                  GitHub main (${escapeHtml(item.anchor)}) ↗
-                </a>
+                <span class="text-xs px-2 py-0.5 rounded border border-[#dfd6c7] bg-white text-[#645a4f]">Status inicial: <strong>${escapeHtml(item.status)}</strong></span>
               </div>
 
-              <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 space-y-1">
-                <div class="text-xs font-semibold text-slate-400">Trecho de hoje</div>
-                <p class="text-sm text-slate-100 leading-relaxed whitespace-pre-line">${escapeHtml(item.quote)}</p>
-              </div>
+              <div class="text-sm font-semibold text-[#211c17]">${escapeHtml(item.pergunta)}</div>
 
-              <div class="space-y-1">
-                <div class="text-xs font-semibold text-slate-400">Proposta</div>
-                <p class="text-xs text-slate-200 leading-relaxed">${escapeHtml(item.proposta)}</p>
-              </div>
-
-              <div class="space-y-1">
-                <div class="text-xs font-semibold text-slate-400">Contexto</div>
-                <ul class="list-disc pl-5 space-y-0.5 text-xs text-slate-400 leading-relaxed">
-                  ${item.contexto.slice(0, 3).map(c => `<li>${escapeHtml(c)}</li>`).join("")}
-                </ul>
-              </div>
-
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-2 border-t border-slate-800 text-xs">
-                <div><span class="font-semibold text-slate-400">Pergunta: </span><span class="text-slate-200">${escapeHtml(item.pergunta)}</span></div>
-                <div><span class="font-semibold text-slate-400">Recomendação: </span><span class="text-slate-200">${escapeHtml(item.recomendacao)}</span></div>
-              </div>
-
-              <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" data-id="${item.id}" data-choice="aplicar" class="${btnCls("aplicar")}">Aplicar</button>
-                  <button type="button" data-id="${item.id}" data-choice="rejeitar" class="${btnCls("rejeitar")}">Rejeitar</button>
-                  <button type="button" data-id="${item.id}" data-choice="adiar" class="${btnCls("adiar")}">Adiar</button>
-                  <button type="button" data-id="${item.id}" data-choice="duvida" class="${btnCls("duvida")}">Dúvida</button>
+              <div class="grid md:grid-cols-2 gap-3 text-sm">
+                <div class="rounded-lg border border-[#dfd6c7] bg-[#f9f4ea] p-3">
+                  <div class="text-[11px] uppercase tracking-wide font-semibold text-[#645a4f] mb-1">Trecho atual</div>
+                  <div class="font-literary leading-relaxed text-[#211c17] whitespace-pre-line">${escapeHtml(item.quote)}</div>
                 </div>
-                <span class="text-xs font-mono text-slate-400">${ch ? "Marcado: " + ch.toUpperCase() : "Sem escolha"}</span>
+                <div class="rounded-lg border border-[#c8dccb] bg-[#f1f6f1] p-3">
+                  <div class="text-[11px] uppercase tracking-wide font-semibold text-[#2c5c38] mb-1">Proposta / Direção</div>
+                  <div class="leading-relaxed text-[#1d2c20] whitespace-pre-line">${escapeHtml(item.proposta)}</div>
+                </div>
               </div>
 
-              <div>
-                <input data-note-id="${item.id}" type="text" value="${escapeHtml(note)}" placeholder="Observação ou variante de texto para ${escapeHtml(item.id)}..." class="w-full px-3 py-1.5 rounded-lg border border-slate-700 bg-slate-950 text-slate-100 placeholder-slate-500 text-xs" />
+              <ul class="text-xs text-[#544b41] space-y-1 list-disc pl-4">
+                ${(item.contexto || []).slice(0, 3).map(c => `<li>${escapeHtml(c)}</li>`).join("")}
+              </ul>
+
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#efe9de]">
+                <div class="text-xs text-[#645a4f]">Recomendação: <span class="font-semibold text-[#211c17]">${escapeHtml(item.recomendacao)}</span></div>
+                <div class="flex flex-wrap gap-1.5">
+                  ${opts.map(([val, label]) => `
+                    <button type="button" data-id="${item.id}" data-choice="${val}" data-active="${ch === val}" class="choice-btn px-2.5 py-1 rounded-md border border-[#dfd6c7] bg-white text-xs font-medium hover:bg-[#efe9de] transition cursor-pointer">${label}</button>
+                  `).join("")}
+                </div>
               </div>
+
+              <textarea data-note-id="${item.id}" rows="1" placeholder="Observação para /fechar-rodada ${escapeHtml(currentCap)} (opcional)..." class="w-full text-xs rounded-lg border border-[#dfd6c7] bg-white px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-[#7a2e22]/25">${escapeHtml(note)}</textarea>
             </article>
           `;
         }
-        html += `</div></section>`;
+        html += `</div>`;
       }
 
       container.innerHTML = html;
@@ -378,7 +398,7 @@
         btn.addEventListener("click", () => {
           const id = btn.getAttribute("data-id");
           const choice = btn.getAttribute("data-choice");
-          if (state.choices[id] === choice) delete state.choices[id];
+          if ((state.choices[id] || "").toLowerCase() === choice) delete state.choices[id];
           else state.choices[id] = choice;
           scheduleSave();
           renderCounters();
@@ -387,10 +407,10 @@
         });
       });
 
-      container.querySelectorAll("input[data-note-id]").forEach(input => {
-        input.addEventListener("input", () => {
-          const id = input.getAttribute("data-note-id");
-          const val = input.value;
+      container.querySelectorAll("textarea[data-note-id]").forEach(ta => {
+        ta.addEventListener("input", () => {
+          const id = ta.getAttribute("data-note-id");
+          const val = ta.value;
           if (val.trim()) state.notes[id] = val;
           else delete state.notes[id];
           scheduleSave();
@@ -406,14 +426,15 @@
       state.choices = data.decisions?.choices || {};
       state.notes = data.decisions?.notes || {};
 
-      document.getElementById("badge-rodada").textContent = `RODADA ${cardsData.rodada}`;
-      document.getElementById("badge-meta").textContent = cardsData.titulo || `Capítulo ${cap}`;
-      document.getElementById("page-title").textContent = `Página de Decisões — Capítulo ${cap} (${cardsData.items.length} itens)`;
-      document.getElementById("page-sub").textContent = `Base: ${cardsData.base || ""} · Branch: ${data.branch}`;
+      document.getElementById("page-title").textContent = cardsData.titulo || `Capítulo ${cap} (${cardsData.items.length} itens)`;
+      document.getElementById("page-sub").textContent = `Rodada ${cardsData.rodada} · Base: ${cardsData.base || ""} · Branch: ${data.branch}`;
+      const chLink = document.getElementById("chapter-link");
+      chLink.href = `https://github.com/neogedom/Livro/blob/main/Livro%201/capitulo${cap}.md`;
+      chLink.textContent = `Abrir capitulo${cap}.md ↗`;
 
       const banner = document.getElementById("bloqueio-banner");
       if (cardsData.bloqueio) {
-        banner.textContent = cardsData.bloqueio;
+        banner.innerHTML = `<div class="font-semibold mb-1">Bloqueio por reescrita (Passo 1)</div><div>${escapeHtml(cardsData.bloqueio)}</div>`;
         banner.classList.remove("hidden");
       } else {
         banner.classList.add("hidden");
@@ -432,7 +453,7 @@
         select.innerHTML = rodadas.map(r => `<option value="${r}">Cap. ${r}</option>`).join("");
         const initialCap = currentCap && rodadas.includes(currentCap) ? currentCap : rodadas[0];
         if (!initialCap) {
-          document.getElementById("cards-container").innerHTML = `<div class="bg-slate-900 border border-slate-800 rounded-xl p-6 text-center text-xs text-slate-400">Nenhuma rodada encontrada em docs/revisoes/.</div>`;
+          document.getElementById("cards-container").innerHTML = `<div class="card-surface rounded-xl p-8 text-center text-sm text-[#645a4f]">Nenhuma rodada encontrada em docs/revisoes/.</div>`;
           return;
         }
         select.value = String(initialCap);
@@ -440,7 +461,7 @@
       } catch (err) {
         if (err.message !== "Unauthorized") {
           setSyncBadge("erro", "err");
-          document.getElementById("cards-container").innerHTML = `<div class="bg-slate-900 border border-rose-800 rounded-xl p-6 text-center text-xs text-rose-300">Erro ao carregar: ${escapeHtml(err.message)}</div>`;
+          document.getElementById("cards-container").innerHTML = `<div class="card-surface rounded-xl p-6 text-center text-sm text-[#8c2618]">Erro ao carregar: ${escapeHtml(err.message)}</div>`;
         }
       }
     }
@@ -467,6 +488,7 @@
       renderCounters();
       renderFilterTabs();
       renderCards();
+      flash("Grupo A marcado como Aplicar.");
     });
 
     document.getElementById("btn-preselect-d").addEventListener("click", () => {
@@ -477,16 +499,35 @@
       renderCounters();
       renderFilterTabs();
       renderCards();
+      flash("Grupo D marcado como Adiar.");
     });
 
     document.getElementById("btn-sync-now").addEventListener("click", saveToGitHub);
+
+    document.getElementById("btn-download").addEventListener("click", () => {
+      if (!cardsData || !currentCap) return;
+      const payload = {
+        rodada: cardsData.rodada,
+        capitulo: Number(currentCap) || currentCap,
+        updatedAt: new Date().toISOString(),
+        choices: state.choices,
+        notes: state.notes,
+        applied: []
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `rodada-${currentCap}-decisoes.json`;
+      a.click();
+      flash(`Baixado rodada-${currentCap}-decisoes.json.`);
+    });
 
     document.getElementById("btn-copy").addEventListener("click", async () => {
       if (!cardsData) return;
       const c = getCounts();
       const lines = [
         `RODADA: ${cardsData.rodada}`,
-        `Capítulo: ${currentCap} | Marcados: ${c.decided}/${c.total} (Aplicar: ${c.aplicar}, Rejeitar: ${c.rejeitar}, Adiar: ${c.adiar}, Dúvida: ${c.duvida}, Sem escolha: ${c.pending})`,
+        `Capítulo: ${currentCap} | Marcados: ${c.decided}/${c.total} (Aplicar: ${c.aplicar}, Rejeitar: ${c.rejeitar}, Adiar: ${c.adiar}, Dúvida: ${c.duvida}, Em aberto: ${c.pending})`,
         ""
       ];
       for (const item of cardsData.items) {
@@ -505,6 +546,7 @@
       try {
         await navigator.clipboard.writeText(text);
         document.getElementById("export-status").textContent = "Copiado para a área de transferência!";
+        flash("Escolhas copiadas.");
       } catch (_) {
         area.select();
         document.getElementById("export-status").textContent = "Selecione e copie abaixo:";
